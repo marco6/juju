@@ -898,7 +898,7 @@ WHERE  application_uuid = $applicationScale.application_uuid
 	if err != nil {
 		return errors.Capture(err)
 	}
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		return tx.Query(ctx, upsertStmt, scaleDetails).Run()
 	})
 	return errors.Capture(err)
@@ -965,7 +965,7 @@ WHERE  application_uuid = $applicationScale.application_uuid
 	if err != nil {
 		return errors.Capture(err)
 	}
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		appDetails, err := st.getApplicationDetails(ctx, tx, appName)
 		if err != nil {
 			return errors.Capture(err)
@@ -1027,7 +1027,7 @@ AND    provider_id = $k8sService.provider_id`, k8sService{})
 		return errors.Capture(err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		appDetails, err := st.getApplicationDetails(ctx, tx, applicationName)
 		if err != nil {
 			return errors.Capture(err)
@@ -1088,7 +1088,7 @@ ON CONFLICT (application_uuid) DO NOTHING
 		return errors.Capture(err)
 	}
 
-	if err := db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	if err := db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		exists, err := st.checkApplicationExists(ctx, tx, appUUID)
 		if err != nil {
 			return errors.Errorf(
@@ -1127,7 +1127,7 @@ WHERE application_uuid = $k8sService.application_uuid
 		return errors.Capture(err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if err := tx.Query(ctx, deleteStmt, k8sService{ApplicationUUID: appUUID.String()}).Run(); err != nil {
 			return errors.Errorf("clearing k8s resources managed for application %q: %w", appUUID, err)
 		}
@@ -2197,7 +2197,7 @@ WHERE  uuid = $entityUUID.uuid;`
 		return errors.Errorf("preparing query: %w", err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var available charmAvailable
 		err := tx.Query(ctx, resolvedStmt, charmUUID).Get(&available)
 		if errors.Is(err, sqlair.ErrNoRows) {
@@ -2533,7 +2533,7 @@ ON CONFLICT(application_uuid) DO UPDATE SET
 		})
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if err := st.checkApplicationNotDead(ctx, tx, appID); err != nil {
 			return errors.Capture(err)
 		}

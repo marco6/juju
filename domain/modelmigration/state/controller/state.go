@@ -56,7 +56,7 @@ WHERE model_uuid = $modelUUIDArg.model_uuid
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if err := tx.Query(ctx, stmt, mUUID).Run(); err != nil {
 			return errors.Errorf("deleting importing status for model %q: %w", modelUUID, err)
 		}
@@ -242,7 +242,7 @@ AND    current_phase_id NOT IN (
 		return errors.Capture(err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if err := s.ensureExternalControllerSaved(ctx, tx, externalControllerInfo{
 			UUID:   spec.TargetControllerUUID,
 			Alias:  spec.TargetControllerAlias,
@@ -587,7 +587,7 @@ INSERT INTO model_migration_export_phase (*) VALUES ($migrationPhaseEntry.*)
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var cur currentPhase
 		err := tx.Query(ctx, selectPhaseStmt, migUUID, terminalIDs).Get(&cur)
 		if errors.Is(err, sqlair.ErrNoRows) {
@@ -683,7 +683,7 @@ WHERE  migration_uuid = $migrationStatus.migration_uuid
 	if err != nil {
 		return errors.Capture(err)
 	}
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var count countResult
 		if err := tx.Query(ctx, countStmt, status).Get(&count); err != nil {
 			return errors.Errorf("looking up status message for migration %q: %w", migrationUUID, err)
@@ -744,7 +744,7 @@ INSERT INTO model_migration_export_minion_sync (*) VALUES ($migrationMinionSync.
 	if err != nil {
 		return errors.Capture(err)
 	}
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var existing minionReportRow
 		err := tx.Query(ctx, selectStmt, report).Get(&existing)
 		if err != nil && !errors.Is(err, sqlair.ErrNoRows) {
@@ -892,7 +892,7 @@ INSERT INTO model_migration_export_phase (*) VALUES ($migrationPhaseEntry.*)
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var cur currentPhase
 		if err := tx.Query(ctx, selectExportStmt, end, terminalIDs).Get(&cur); err != nil {
 			if errors.Is(err, sqlair.ErrNoRows) {
@@ -1772,7 +1772,7 @@ ON CONFLICT (migration_uuid, offer_uuid) DO NOTHING
 	if err != nil {
 		return errors.Capture(err)
 	}
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		for _, offerUUID := range offerUUIDs {
 			row := migrationExportOffer{
 				MigrationUUID: migrationUUID,
@@ -1865,7 +1865,7 @@ VALUES ($migrationRedirectUser.*)
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if err := tx.Query(ctx, insertRedirectStmt, redirect).Run(); err != nil {
 			return errors.Errorf("staging redirect for model %q: %w", modelUUID, err)
 		}
@@ -2171,7 +2171,7 @@ WHERE  migration_uuid = $migrationUUIDArg.migration_uuid
 		CompletedAt: completedAt,
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		// Guard: the export must still be in REAP before anything is
 		// deleted. Running inside the transaction means a racing phase
 		// change can never interleave with the purge.

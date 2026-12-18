@@ -218,7 +218,7 @@ func (s *State) Create(
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		// If the controller model is not alive, do not allow the creation of
 		// new models. This prevents models being created when the controller is
 		// is being destroyed.
@@ -257,7 +257,7 @@ func (s *State) ImportModel(
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		// If the controller model is not alive, do not allow the creation of
 		// new models. This prevents models being created when the controller is
 		// is being destroyed.
@@ -963,7 +963,7 @@ func (s *State) Delete(
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if err := unregisterModelNamespace(ctx, s, tx, uuid); err != nil {
 			return errors.Errorf("un-registering model %q database namespaces: %w", uuid, err)
 		}
@@ -1009,7 +1009,7 @@ func (s *State) Activate(ctx context.Context, uuid coremodel.UUID) error {
 
 	activator := GetActivator()
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		return activator(ctx, s, tx, uuid)
 	})
 }
@@ -2006,7 +2006,7 @@ func (s *State) UpdateCredential(
 		return errors.Capture(err)
 	}
 
-	return db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		return updateCredential(ctx, s, tx, uuid, key)
 	})
 }

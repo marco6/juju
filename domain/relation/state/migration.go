@@ -9,6 +9,7 @@ import (
 	"github.com/canonical/sqlair"
 
 	"github.com/juju/juju/core/application"
+	coredatabase "github.com/juju/juju/core/database"
 	corerelation "github.com/juju/juju/core/relation"
 	applicationerrors "github.com/juju/juju/domain/application/errors"
 	"github.com/juju/juju/domain/deployment/charm"
@@ -30,7 +31,7 @@ func (st *State) ImportPeerRelation(
 		return errors.Capture(err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		// Get endpoint uuid for the application.
 		endpointUUID, err := st.getApplicationEndpointUUID(ctx, tx, epIdentifier.ApplicationName, epIdentifier.EndpointName)
 		if err != nil {
@@ -67,7 +68,7 @@ func (st *State) ImportRelation(
 		return errors.Capture(err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		// Get endpoint uuids for both endpoints of the relation.
 		endpointUUID1, err := st.getApplicationEndpointUUID(ctx, tx, epIdentifier1.ApplicationName, epIdentifier1.EndpointName)
 		if err != nil {
@@ -167,7 +168,7 @@ func (st *State) SetRelationApplicationSettings(
 		return errors.Capture(err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		return st.setRelationApplicationSettings(ctx, tx, relationUUID.String(), applicationID.String(), settings)
 	})
 	if err != nil {

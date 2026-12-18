@@ -11,6 +11,7 @@ import (
 	"github.com/canonical/sqlair"
 	"github.com/juju/collections/transform"
 
+	coredatabase "github.com/juju/juju/core/database"
 	"github.com/juju/juju/core/offer"
 	applicationerrors "github.com/juju/juju/domain/application/errors"
 	"github.com/juju/juju/domain/crossmodelrelation"
@@ -48,7 +49,7 @@ INSERT INTO offer (*) VALUES ($nameAndUUID.*)`, nameAndUUID{})
 	}
 	offer := nameAndUUID{Name: args.OfferName, UUID: args.UUID.String()}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var life lifeID
 		err := tx.Query(ctx, applicationLifeStmt, uuid{UUID: args.ApplicationUUID}).Get(&life)
 		if errors.Is(err, sqlair.ErrNoRows) {
@@ -161,7 +162,7 @@ WHERE  uuid = $uuid.uuid`, uuid{})
 
 	offer := uuid{UUID: offerUUID.String()}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if err = st.deleteOfferEndpoints(ctx, tx, offerUUID.String()); err != nil {
 			return nil
 		}

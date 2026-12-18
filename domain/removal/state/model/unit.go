@@ -10,6 +10,7 @@ import (
 	"github.com/canonical/sqlair"
 	"github.com/juju/collections/transform"
 
+	coredatabase "github.com/juju/juju/core/database"
 	applicationerrors "github.com/juju/juju/domain/application/errors"
 	"github.com/juju/juju/domain/life"
 	"github.com/juju/juju/domain/removal"
@@ -455,7 +456,7 @@ func (st *State) UnitScheduleRemoval(
 		return errors.Errorf("preparing unit removal: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf("scheduling unit removal: %w", err)
@@ -533,7 +534,7 @@ AND    life_id = 1`, unitUUID)
 	if err != nil {
 		return errors.Errorf("preparing unit life update: %w", err)
 	}
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if l, err := st.getUnitLife(ctx, tx, uUUID); err != nil {
 			return errors.Errorf("getting unit life: %w", err)
 		} else if l == life.Dead {
@@ -592,7 +593,7 @@ WHERE  unit_uuid = $entityAssociationCount.uuid
 		return errors.Capture(err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		if l, err := st.getUnitLife(ctx, tx, uUUID); err != nil {
 			return errors.Errorf("getting unit life: %w", err)
 		} else if l == life.Dead {
@@ -629,7 +630,7 @@ func (st *State) DeleteUnit(ctx context.Context, unitUUID string, force bool) er
 		return errors.Capture(err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		return st.deleteUnit(ctx, tx, unitUUID, force)
 	})
 	if err != nil {

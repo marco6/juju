@@ -10,6 +10,7 @@ import (
 
 	"github.com/canonical/sqlair"
 
+	coredatabase "github.com/juju/juju/core/database"
 	"github.com/juju/juju/domain/life"
 	"github.com/juju/juju/domain/removal"
 	removalerrors "github.com/juju/juju/domain/removal/errors"
@@ -297,7 +298,7 @@ func (st *State) StorageAttachmentScheduleRemoval(
 		return errors.Errorf("preparing storage attachment removal: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf("scheduling storage attachment removal: %w", err)
@@ -754,7 +755,7 @@ func (st *State) StorageInstanceScheduleRemoval(
 		return errors.Errorf("preparing storage instance removal: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf("scheduling storage instance removal: %w", err)
@@ -839,7 +840,7 @@ DELETE FROM storage_instance WHERE uuid = $entityUUID.uuid
 		)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, deleteUnitOwnerStmt, input).Run()
 		if err != nil {
 			return errors.Errorf("deleting storage unit owner: %w", err)
@@ -921,7 +922,7 @@ func (st *State) VolumeScheduleRemoval(
 		return errors.Errorf("preparing volume removal: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf("scheduling volume removal: %w", err)
@@ -1074,7 +1075,7 @@ func (st *State) DeleteVolume(ctx context.Context, rUUID string) error {
 		}
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		for i, stmt := range stmts {
 			if err := tx.Query(ctx, stmt, volUUID).Run(); err != nil {
 				return errors.Errorf("running volume deletion statement at index %d: %w", i, err)
@@ -1153,7 +1154,7 @@ func (st *State) FilesystemScheduleRemoval(
 		return errors.Errorf("preparing filesystem removal: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf("scheduling filesystem removal: %w", err)
@@ -1378,7 +1379,7 @@ func (st *State) DeleteFilesystem(ctx context.Context, rUUID string) error {
 		}
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		for i, stmt := range stmts {
 			if err := tx.Query(ctx, stmt, fsUUID).Run(); err != nil {
 				return errors.Errorf("running file-system deletion statement at index %d: %w", i, err)
@@ -1568,7 +1569,7 @@ DELETE FROM storage_filesystem_attachment WHERE uuid = $entityUUID.uuid
 		)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, deleteStmt, uuid).Run()
 		if err != nil {
 			return errors.Errorf("deleting filesystem attachment: %w", err)
@@ -1607,7 +1608,7 @@ INSERT INTO removal (*) VALUES ($removalJob.*)
 		return errors.Errorf("preparing filesystem attachment removal: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf(
@@ -1802,7 +1803,7 @@ DELETE FROM storage_volume_attachment WHERE uuid = $entityUUID.uuid
 		)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, deleteStmt, uuid).Run()
 		if err != nil {
 			return errors.Errorf("deleting volume attachment: %w", err)
@@ -1840,7 +1841,7 @@ INSERT INTO removal (*) VALUES ($removalJob.*)
 		return errors.Errorf("preparing volume attachment removal: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf(
@@ -2062,7 +2063,7 @@ DELETE FROM storage_volume_attachment_plan WHERE uuid = $entityUUID.uuid
 		)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, deleteStmt, uuid).Run()
 		if err != nil {
 			return errors.Errorf("deleting volume attachmentplan : %w", err)
@@ -2102,7 +2103,7 @@ INSERT INTO removal (*) VALUES ($removalJob.*)
 		)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err = tx.Query(ctx, stmt, removalRec).Run()
 		if err != nil {
 			return errors.Errorf(

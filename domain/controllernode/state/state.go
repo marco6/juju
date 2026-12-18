@@ -65,7 +65,7 @@ UPDATE SET  dqlite_node_id = excluded.dqlite_node_id,
 		return errors.Errorf("preparing update controller node statement: %w", err)
 	}
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err := tx.Query(ctx, stmt, controllerNode).Run()
 		return errors.Capture(err)
 	}))
@@ -88,7 +88,7 @@ WHERE       controller_id = $dbControllerNode.controller_id`, controllerNode)
 		return errors.Errorf("preparing delete controller node statement: %w", err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		for _, cID := range delete {
 			controllerNodeToDelete := dbControllerNode{ControllerID: cID}
 			if err := tx.Query(ctx, deleteStmt, controllerNodeToDelete).Run(); err != nil {
@@ -182,7 +182,7 @@ UPDATE SET version = excluded.version
 		return errors.Capture(err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		// Ensure controller id exists in controller node before upserting controller node agent version.
 		controllerNode := controllerNodeAgentVersion{ControllerID: controllerID}
 		err := tx.Query(ctx, selectControllerNodeStmt, controllerNode).Get(&controllerNode)
@@ -334,7 +334,7 @@ AND address = $controllerAPIAddress.address
 	controllerAPIAddresses, controllers := encodeAPIAddresses(addresses)
 	nodes := strings.Join(controllers, ", ")
 
-	return errors.Capture(db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	return errors.Capture(db.Txn(database.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var countResult countResult
 		if err := tx.Query(ctx, checkControllerExistsStmt, controllers).Get(&countResult); err != nil {
 			return errors.Errorf("checking if controller nodes %q exists: %w", nodes, err)

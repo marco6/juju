@@ -392,7 +392,7 @@ ON CONFLICT (uuid, node_id) DO NOTHING;
 		return errors.Errorf("preparing insert placement hint statement: %w", err)
 	}
 
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		var uuid selector
 		if err := tx.Query(ctx, selectQuery, arg).Get(&uuid); errors.Is(err, sqlair.ErrNoRows) {
 			return objectstoreerrors.ErrNotFound
@@ -533,7 +533,7 @@ ON CONFLICT (uuid) DO UPDATE SET
 	if err != nil {
 		return errors.Errorf("preparing insert draining phase statement: %w", err)
 	}
-	err = db.Txn(ctx, func(ctx context.Context, tx *sqlair.TX) error {
+	err = db.Txn(coredatabase.WithBatchable(ctx), func(ctx context.Context, tx *sqlair.TX) error {
 		err := tx.Query(ctx, stmt, args).Run()
 		if database.IsErrConstraintUnique(err) {
 			return objectstoreerrors.ErrDrainingAlreadyInProgress
